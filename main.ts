@@ -86,7 +86,6 @@ async function start() {
 	controls.enablePan = false;
 	controls.enableDamping = true;
 	controls.minPolarAngle = 0.23;
-	controls.minDistance = 7;
 	controls.maxDistance = 19;
 	let active = 0;
 	let current: ReturnType<typeof world>;
@@ -95,6 +94,7 @@ async function start() {
 		controls.update();
 		controls.enableDamping = true;
 		const p = peaks[active];
+		controls.minDistance = p.minDistance;
 		controls.maxPolarAngle = p.name === "Bromo" ? 1.1 : 1.35;
 		controls.target.set(0, 0, 0);
 		camera.position
