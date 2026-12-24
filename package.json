@@ -1,0 +1,25 @@
+{
+  "name": "jelajah-gunung-jawa",
+  "version": "1.0.0",
+  "description": "Tur 3D interaktif Gunung Semeru, Bromo, dan Raung dengan Three.js untuk browser desktop dan HP.",
+  "scripts": {
+    "test": "node --experimental-strip-types --test smoke.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "lint": "biome lint *.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "lucide": "^0.468.0",
+    "simplex-noise": "^4.0.3",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.8",
+    "@types/three": "^0.180.0",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  },
+  "type": "module"
+}

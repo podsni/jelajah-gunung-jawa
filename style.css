@@ -1,0 +1,307 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: #192332;
+	color: #fff;
+	font:
+		600 15px "Manrope Variable",
+		sans-serif;
+	--pad: 5vw;
+	overflow: hidden;
+}
+canvas,
+body:after {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+body:after {
+	content: "";
+	background: linear-gradient(
+		#08152555,
+		transparent 21%,
+		transparent 43%,
+		#080f17cc 100%
+	);
+	pointer-events: none;
+	z-index: 1;
+}
+header,
+main,
+aside,
+footer,
+#error {
+	position: fixed;
+	z-index: 2;
+}
+header,
+.brand,
+.tools,
+.meta,
+.meta span,
+nav,
+button,
+.eyebrow {
+	display: flex;
+	align-items: center;
+}
+header {
+	top: 5vh;
+	left: var(--pad);
+	right: var(--pad);
+	justify-content: space-between;
+	pointer-events: none;
+}
+.brand {
+	gap: 12px;
+	font-size: 23px;
+	font-weight: 800;
+	line-height: 1.15;
+	letter-spacing: -1px;
+}
+small {
+	display: block;
+	font-size: 10px;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	font-weight: 750;
+}
+.brand small {
+	font-size: 8px;
+	margin-top: 5px;
+}
+.tools,
+aside {
+	gap: 10px;
+	display: flex;
+}
+button,
+aside div,
+dialog,
+#error {
+	color: white;
+	border: 1px solid #ffffff52;
+	background: #18233355;
+	backdrop-filter: blur(14px);
+	border-radius: 32px;
+}
+button {
+	font: inherit;
+	pointer-events: auto;
+	cursor: pointer;
+	justify-content: center;
+	width: 46px;
+	height: 46px;
+	transition: background 0.25s;
+}
+button:hover {
+	background: #ffffff40;
+}
+button svg,
+.meta svg {
+	width: 20px;
+	height: 20px;
+	stroke-width: 1.6;
+}
+aside {
+	right: var(--pad);
+	bottom: 23vh;
+	flex-direction: column;
+}
+aside div button {
+	border: none;
+	background: none;
+	backdrop-filter: none;
+	width: 44px;
+}
+#plus:after {
+	position: absolute;
+	content: "";
+	width: 22px;
+	height: 1px;
+	background: #ffffff45;
+	top: 46px;
+}
+main {
+	bottom: 6vh;
+	left: var(--pad);
+	pointer-events: none;
+}
+section {
+	text-shadow: 0 2px 18px #0006;
+}
+.eyebrow {
+	gap: 14px;
+	letter-spacing: 0.26em;
+	color: #ffe4b4;
+	font-size: 11px;
+}
+.eyebrow:before {
+	content: "";
+	width: 40px;
+	height: 2px;
+	background: currentColor;
+}
+h1 {
+	font:
+		400 clamp(80px, 9vw, 154px) / 1.1 "DM Serif Display",
+		serif;
+	letter-spacing: -0.05em;
+	margin: 5px 0 13px;
+}
+.meta {
+	gap: 20px;
+	font-size: 16px;
+}
+.meta span {
+	gap: 9px;
+}
+.meta svg {
+	color: #ffdc9e;
+}
+i {
+	height: 15px;
+	width: 1px;
+	background: #fff7;
+}
+nav {
+	gap: 12px;
+	margin-top: 5vh;
+}
+nav button {
+	padding: 7px 22px 7px 7px;
+	width: auto;
+	height: auto;
+	gap: 14px;
+	border-radius: 14px;
+	background: #15212f69;
+}
+nav img {
+	width: 70px;
+	height: 48px;
+	object-fit: cover;
+	border-radius: 9px;
+}
+nav [aria-pressed="true"] {
+	border-color: #fff;
+	background: #ffffff38;
+	box-shadow: inset 0 0 0 1px #fff;
+}
+footer {
+	right: var(--pad);
+	bottom: calc(6vh + 22px);
+	font-size: 12px;
+	opacity: 0.8;
+}
+dialog,
+#error {
+	padding: 28px;
+	max-width: min(390px, 90vw);
+	line-height: 1.65;
+	background: #152435f2;
+}
+dialog::backdrop {
+	background: #08132066;
+}
+dialog button,
+#error button {
+	width: auto;
+	padding: 0 24px;
+}
+#error {
+	inset: 0;
+	margin: auto;
+	height: fit-content;
+	z-index: 4;
+}
+@media (max-width: 950px) {
+	footer {
+		display: none;
+	}
+}
+@media (max-width: 680px) {
+	header {
+		top: 4vh;
+	}
+	.brand {
+		font-size: 19px;
+		gap: 6px;
+	}
+	.brand svg {
+		width: 38px;
+	}
+	main {
+		bottom: 5vh;
+		width: 90vw;
+	}
+	nav {
+		gap: 8px;
+		margin-top: 4vh;
+	}
+	nav button {
+		flex: 1;
+		min-width: 0;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 13px;
+		padding: 5px 5px 9px;
+	}
+	nav img {
+		width: 100%;
+		height: 12vw;
+	}
+	aside {
+		bottom: calc(10vh + 12vw + 44px);
+	}
+	h1 {
+		font-size: 18vw;
+	}
+	.meta {
+		font-size: 14px;
+	}
+	.eyebrow {
+		font-size: 9px;
+		gap: 8px;
+	}
+	.eyebrow:before {
+		width: 22px;
+	}
+}
+@media (max-height: 550px) {
+	h1 {
+		font-size: 54px;
+		margin: 0;
+	}
+	.meta {
+		font-size: 12px;
+	}
+	nav img {
+		width: 46px;
+		height: 30px;
+	}
+	nav button {
+		padding: 5px 12px 5px 5px;
+		font-size: 12px;
+	}
+	aside {
+		bottom: 6vh;
+	}
+	button {
+		width: 40px;
+		height: 40px;
+	}
+	#plus:after {
+		top: 40px;
+	}
+}
+#loading {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	background: #17263a;
+	z-index: 3;
+}

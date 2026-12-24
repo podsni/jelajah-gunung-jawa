@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jelajah — Gunung Jawa</title></head>
+<body>
+<div id="loading" role="status">Menyiapkan lanskap…</div><canvas aria-label="Lanskap 3D, seret untuk memutar dan cubit untuk zoom"></canvas>
+<header><div class="brand"><svg width="48" height="40" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 33 20 5 38 33H2ZM14 33 30 11 46 33H38M12 18l6 2 4-4"/></svg><div>Jelajah<small>Gunung Jawa</small></div></div>
+<div class="tools"><button id="sound" title="Suara angin" aria-pressed="false"></button><button id="info" title="Panduan tur"></button></div></header>
+<main>
+<section aria-live="polite"><small class="eyebrow">Jawa Timur, Indonesia</small><h1></h1><div class="meta"><span id="height"></span><i></i><span id="time"></span></div></section>
+<nav aria-label="Pilih gunung"></nav>
+</main>
+<aside><div><button id="plus" title="Perbesar"></button><button id="minus" title="Perkecil"></button></div><button id="reset" title="Atur ulang kamera"></button></aside>
+<footer>Seret untuk memutar · Gulir untuk zoom</footer>
+<dialog><h2>Panduan tur</h2><p>Pilih gunung, lalu seret untuk memutar kamera. Cubit layar, gulir, atau tekan + dan − untuk zoom. Tekan tombol panah melingkar untuk kembali ke sudut awal.</p><p>Relief memakai data elevasi Mapzen Terrain Tiles (SRTM, U.S. Geological Survey). Tinggi diperjelas untuk tampilan 3D. Warna dan cuaca adalah ilustrasi, bukan panduan pendakian.</p><form method="dialog"><button>Tutup</button></form></dialog>
+<div id="error" hidden role="alert"><h2>Tampilan 3D terhenti</h2><p>Periksa koneksi internet dan pastikan WebGL 2 aktif.</p><button id="retry">Coba lagi</button></div>
+<script type="module" src="/main.ts"></script></body></html>
