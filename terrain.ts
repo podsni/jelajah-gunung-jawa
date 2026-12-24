@@ -10,10 +10,14 @@ export const peaks = [
 		sun: "ffbf7d",
 		rock: "988077",
 		forest: "344a35",
-		rim: 0.55,
-		height: 6.5,
-		basin: 1,
+		span: 14000,
+		datum: 2900,
+		relief: 1.15,
+		distance: 16,
 		angle: 1.31,
+		yaw: 0,
+		treeline: 2700,
+		plume: 1.5,
 	},
 	{
 		name: "Bromo",
@@ -24,10 +28,14 @@ export const peaks = [
 		sun: "ff974c",
 		rock: "b38c71",
 		forest: "725141",
-		rim: 2.55,
-		height: 4.2,
-		basin: 2.9,
-		angle: 1.12,
+		span: 9000,
+		datum: 2150,
+		relief: 1.65,
+		distance: 13,
+		angle: 1.1,
+		yaw: Math.PI - 0.36,
+		treeline: 2200,
+		plume: 2.3,
 	},
 	{
 		name: "Raung",
@@ -38,10 +46,14 @@ export const peaks = [
 		sun: "fff7dc",
 		rock: "7f8589",
 		forest: "184036",
-		rim: 3.65,
-		height: 5.6,
-		basin: 3.9,
-		angle: 1.06,
+		span: 14000,
+		datum: 2880,
+		relief: 1.2,
+		distance: 12,
+		angle: 1.12,
+		yaw: 0,
+		treeline: 2880,
+		plume: 0,
 	},
 ];
 export type Peak = (typeof peaks)[number];
@@ -61,70 +73,89 @@ export function fbm(x: number, y: number, octaves = 6) {
 	}
 	return v;
 }
-export function elevation(p: Peak, a: number, r: number) {
-	const x = r * Math.cos(a),
-		z = r * Math.sin(a);
-	const ribs = Math.abs(
-		fbm(Math.cos(a) * 9 + 0.08 * r, Math.sin(a) * 9 + 0.09 * r),
-	);
-	const d = r - p.rim + 0.23 * noise(x * 0.45, z * 0.45);
-	const outer =
-		p.height * Math.exp(-0.14 * Math.max(0, d)) - 0.18 * Math.max(0, d);
-	const inner =
-		p.height - p.basin * Math.min(1, (Math.max(0, -d) * 2) / p.rim) ** 0.64;
-	const ridges =
-		(0.075 + 0.18 * Math.min(1, r / 4)) * ribs * Math.min(1, Math.abs(d) * 1.6);
-	return (
-		Math.max(0.12, Math.min(inner, outer) - ridges) +
-		0.24 * fbm(x * 0.7, z * 0.7) +
-		0.045 * fbm(x * 4, z * 4) +
-		Math.min(1, r / 15) * 0.75 * fbm(x * 0.18, z * 0.18)
+const grid = 513;
+export function decodeMap(buffer: ArrayBuffer) {
+	if (buffer.byteLength !== grid * grid * 2)
+		throw new Error("Ukuran peta tidak sesuai");
+	const view = new DataView(buffer);
+	return Uint16Array.from({ length: grid * grid }, (_, i) =>
+		view.getUint16(2 * i, true),
 	);
 }
+export function elevation(data: Uint16Array, x: number, z: number) {
+	const u = T.MathUtils.clamp(x / 48 + 0.5, 0, 1) * 512;
+	const v = T.MathUtils.clamp(z / 48 + 0.5, 0, 1) * 512;
+	const i = Math.min(511, Math.floor(u)),
+		j = Math.min(511, Math.floor(v));
+	const row = (k: number) =>
+		T.MathUtils.lerp(data[k * grid + i], data[k * grid + i + 1], u - i);
+	return T.MathUtils.lerp(row(j), row(j + 1), v - j);
+}
 const rgb = (hex: string) => new T.Color(`#${hex}`).convertLinearToSRGB();
-export function landscape(p: Peak, segments: number) {
-	const rows = segments / 2;
-	const geometry = new T.PlaneGeometry(1, 1, segments, rows);
+export function landscape(p: Peak, segments: number, data: Uint16Array) {
+	const geometry = new T.PlaneGeometry(48, 48, segments, segments).rotateX(
+		-Math.PI / 2,
+	);
 	const pos = geometry.attributes.position;
 	const colors = new Float32Array(pos.count * 3);
-	for (let j = 0; j <= rows; j++)
-		for (let i = 0; i <= segments; i++) {
-			const a = ((i % segments) * 2 * Math.PI) / segments,
-				r = (12 * j) / rows + 21 * (j / rows) ** 5;
-			pos.setXYZ(
-				j * (segments + 1) + i,
-				r * Math.cos(a),
-				elevation(p, a, r),
-				-r * Math.sin(a),
-			);
-		}
+	const scale = (48 * p.relief) / p.span;
+	for (let i = 0; i < pos.count; i++) {
+		const x = pos.getX(i),
+			z = pos.getZ(i);
+		pos.setY(i, (elevation(data, x, z) - p.datum) * scale);
+	}
 	geometry.computeVertexNormals();
 	const n = new T.Vector3(),
-		light = new T.Vector3(0.92, 0.44, -0.24).normalize();
+		light = new T.Vector3(1, 0.42, -0.25)
+			.normalize()
+			.applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw);
 	const forest = rgb(p.forest),
 		rock = rgb(p.rock),
-		sun = rgb(p.sun);
-	const c = new T.Color(),
+		sun = rgb(p.sun),
 		ambient = rgb(p.sky);
+	const c = new T.Color(),
+		leaf = rgb("70823f"),
+		sand = rgb("ab967e");
+	const smooth = T.MathUtils.smoothstep;
 	for (let i = 0; i < pos.count; i++) {
 		n.fromBufferAttribute(geometry.attributes.normal, i);
 		const x = pos.getX(i),
 			z = pos.getZ(i),
 			y = pos.getY(i);
-		const grit = noise(14 * x, 14 * z);
-		const stone = T.MathUtils.smoothstep(
-			y / p.height + (1 - n.y) * 0.43 + grit * 0.06,
-			0.38,
-			0.8,
-		);
-		c.copy(forest).lerp(rock, stone);
-		const shade = Math.max(0, n.dot(light));
-		const brightness = 0.84 + 0.13 * grit + 0.16 * noise(x * 1.5, z * 1.5);
-		c.multiplyScalar(brightness);
+		const height = y / scale + p.datum;
+		const fleck = noise(9 * x, 9 * z),
+			patch = fbm(x * 0.45, z * 0.45, 4);
+		const ash = p.name === "Bromo" && Math.hypot(x, z) < 4.3;
+		const stone = ash
+			? 1
+			: Math.max(
+					smooth(
+						height + patch * 120 + fleck * 35,
+						p.treeline - 190,
+						p.treeline + 100,
+					),
+					1 - smooth(n.y, 0.56, 0.88),
+				);
+		c.copy(forest)
+			.lerp(leaf, smooth(patch + 0.35 * fleck, -1.35, 1.4) * 0.76)
+			.lerp(rock, stone);
+		if (p.name === "Bromo" && height < 2150)
+			c.lerp(sand, smooth(n.y, 0.91, 0.995));
+		// Sample higher terrain toward the light to shade ravines and crater walls.
+		let horizon = 0;
+		for (let d = 0.18; d < 9; d *= 1.52) {
+			const obstacle =
+				(elevation(data, x + light.x * d, z + light.z * d) - p.datum) * scale;
+			horizon = Math.max(horizon, (obstacle - y) / d);
+		}
+		const direct =
+			Math.max(0, n.dot(light)) * (1 - 0.9 * smooth(horizon, 0.31, 0.57));
+		const tint = (0.9 + 0.14 * fleck + 0.12 * patch) * (0.7 + 0.3 * n.y);
+		c.multiplyScalar(tint);
 		c.setRGB(
-			c.r * (0.22 + shade * sun.r * 1.85) + ambient.r * 0.15,
-			c.g * (0.25 + shade * sun.g * 1.85) + ambient.g * 0.16,
-			c.b * (0.31 + shade * sun.b * 1.85) + ambient.b * 0.21,
+			c.r * (0.24 + direct * sun.r * 1.75) + ambient.r * 0.125,
+			c.g * (0.28 + direct * sun.g * 1.75) + ambient.g * 0.135,
+			c.b * (0.34 + direct * sun.b * 1.75) + ambient.b * 0.16,
 		);
 		c.toArray(colors, i * 3);
 	}

@@ -297,3 +297,11 @@ dialog button,
 		top: 40px;
 	}
 }
+#loading {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	background: #17263a;
+	z-index: 3;
+}

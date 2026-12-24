@@ -16,7 +16,7 @@ import {
 	Minus,
 	RotateCcw,
 } from "lucide";
-import { peaks } from "./terrain.ts";
+import { peaks, decodeMap } from "./terrain.ts";
 import { world } from "./world.ts";
 
 function get<E extends HTMLElement = HTMLElement>(selector: string): E {
@@ -68,7 +68,15 @@ function fail() {
 	get("#error").hidden = false;
 }
 canvas.addEventListener("webglcontextlost", fail);
-function start() {
+async function start() {
+	const maps = await Promise.all(
+		peaks.map(async (p) => {
+			const res = await fetch(`/maps/${p.name.toLowerCase()}.bin`);
+			if (!res.ok) throw new Error(res.statusText);
+			return decodeMap(await res.arrayBuffer());
+		}),
+	);
+
 	const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 	canvas.addEventListener("webglcontextrestored", () => {
 		get("#error").hidden = true;
@@ -77,10 +85,9 @@ function start() {
 	const controls = new OrbitControls(camera, canvas);
 	controls.enablePan = false;
 	controls.enableDamping = true;
-	controls.maxPolarAngle = 1.47;
 	controls.minPolarAngle = 0.23;
-	controls.minDistance = 10;
-	controls.maxDistance = 25;
+	controls.minDistance = 7;
+	controls.maxDistance = 19;
 	let active = 0;
 	let current: ReturnType<typeof world>;
 	function reset() {
@@ -88,10 +95,11 @@ function start() {
 		controls.update();
 		controls.enableDamping = true;
 		const p = peaks[active];
-		controls.target.set(0, p.height * 0.55, 0);
+		controls.maxPolarAngle = p.name === "Bromo" ? 1.1 : 1.35;
+		controls.target.set(0, 0, 0);
 		camera.position
 			.set(0, controls.target.y, 0)
-			.add(new T.Vector3().setFromSphericalCoords(17, p.angle, 0));
+			.add(new T.Vector3().setFromSphericalCoords(p.distance, p.angle, p.yaw));
 		camera.zoom = 1;
 		controls.update();
 	}
@@ -111,7 +119,7 @@ function start() {
 		reset();
 		camera.aspect = 184 / 108;
 		camera.updateProjectionMatrix();
-		const preview = world(peak, 160);
+		const preview = world(peak, 128, maps[i]);
 		renderer.render(preview.scene, camera);
 		const option = document.createElement("button");
 		const thumb = new Image();
@@ -127,7 +135,7 @@ function start() {
 		active = index;
 		const peak = peaks[index];
 		current?.dispose();
-		current = world(peak, innerWidth < 700 ? 384 : 640);
+		current = world(peak, innerWidth < 700 ? 320 : 512, maps[index]);
 		options.forEach((b, i) => {
 			b.setAttribute("aria-pressed", String(i === index));
 		});
@@ -152,6 +160,7 @@ function start() {
 	window.addEventListener("resize", resize);
 	resize();
 	select(0);
+	get("#loading").remove();
 	let last = -Infinity;
 	let dirty = true;
 	controls.addEventListener("change", () => {
@@ -169,9 +178,8 @@ function start() {
 		renderer.render(current.scene, camera);
 	});
 }
-try {
-	start();
-} catch (error) {
+start().catch((error) => {
 	console.error(error);
+	get("#loading")?.remove();
 	fail();
-}
+});

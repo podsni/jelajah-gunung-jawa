@@ -1,5 +1,5 @@
 import * as T from "three";
-import { landscape, fbm, type Peak } from "./terrain.ts";
+import { landscape, elevation, fbm, type Peak } from "./terrain.ts";
 
 function clouds() {
 	const size = 512,
@@ -31,7 +31,7 @@ function clouds() {
 }
 const texture = clouds();
 const common = `
-uniform vec3 sky,haze,sun;
+uniform vec3 sky,haze,sun,sunDir;
 uniform sampler2D clouds;
 uniform float time;
 varying vec3 world;
@@ -45,6 +45,11 @@ function material(p: Peak, code: string, ground = false) {
 	return new T.ShaderMaterial({
 		uniforms: {
 			sky: color(p.sky),
+			sunDir: {
+				value: new T.Vector3(0.36, -0.078, -1)
+					.normalize()
+					.applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw),
+			},
 			haze: color(p.fog),
 			sun: color(p.sun),
 			clouds: { value: texture },
@@ -62,14 +67,14 @@ function material(p: Peak, code: string, ground = false) {
 			common +
 			`void main(){
  vec3 d=normalize(world-cameraPosition);
- float glow=length(d-normalize(vec3(.38,-.092,-1.)));
- vec3 col;
+ float glow=length(d-sunDir);
+ vec3 col; float opacity=1.;
  ${code}
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col,opacity);
  }`,
 	});
 }
-export function world(p: Peak, detail: number) {
+export function world(p: Peak, detail: number, data: Uint16Array) {
 	const scene = new T.Scene();
 	const sky = material(
 		p,
@@ -83,7 +88,7 @@ export function world(p: Peak, detail: number) {
  col=mix(col,vec3(1.,1.,.91),1.-smoothstep(.026,.028,glow));
  for(int i=0;i<5;i++){
  float k=float(i);
- float level=-.165-k*.035+.14*(cloud(vec2(uv.x*1.9,k*.22))-.5)+.035*cloud(vec2(uv.x*9.,k*.21));
+ float level=-.15-k*.041+.105*(cloud(vec2(uv.x*1.9,k*.22))-.5)+.035*cloud(vec2(uv.x*9.,k*.21));
  float fog=smoothstep(0.,.09,level-h);
  vec3 distant=mix(sky*.52,haze,clamp(.8-.135*k+fog*.44,0.,1.));
  col=mix(col,distant,1.-smoothstep(level-.002,level,h));
@@ -96,21 +101,61 @@ export function world(p: Peak, detail: number) {
 		`
  vec2 uv=world.xz+world.y*.45;
  float grain=cloud(uv*.6)+cloud(uv*2.)*.45;
- col=tint*(.72+.38*grain);
+ float striation=cloud(vec2(uv.x*1.25,uv.y*.55)+.15*grain);
+ col=tint*(.52+.46*grain+.26*striation);
  float dist=length(world-cameraPosition);
  float mist=cloud(world.xz*.046+vec2(time*.003,0.))+.28*cloud(world.xz*.21-time*.002);
- float bank=smoothstep(.43,1.,mist)*(1.-smoothstep(.4,3.4,world.y));
- float fog=clamp(.018*max(0.,dist-10.)+.77*bank+.35*smoothstep(22.,35.,dist),0.,.94);
+ float bank=smoothstep(.43,1.,mist)*(1.-smoothstep(-2.5,.1,world.y));
+ float fog=clamp(.014*max(0.,dist-9.)+.68*bank+.5*smoothstep(21.,38.,dist),0.,.94);
  col=mix(col,mix(sky,haze,.65),fog);
  col+=sun*.28*exp(-glow*5.);
+ opacity=1.-smoothstep(18.,24.,max(abs(world.x),abs(world.z)));
  `,
 		true,
 	);
-	scene.add(new T.Mesh(landscape(p, detail), earth));
+	earth.transparent = true;
+	scene.add(new T.Mesh(landscape(p, detail, data), earth));
+	const steam = new T.ShaderMaterial({
+		transparent: true,
+		depthWrite: false,
+		uniforms: { clouds: { value: texture }, time: { value: 0 } },
+		vertexShader: `varying vec2 st;
+ void main(){st=uv;
+ vec4 origin=modelViewMatrix*vec4(0.,0.,0.,1.);
+ origin.xy+=position.xy;
+ gl_Position=projectionMatrix*origin;}`,
+		fragmentShader: `uniform float time;
+ uniform sampler2D clouds;
+ varying vec2 st;
+ void main(){
+ vec2 p=vec2(st.x,st.y-time*.032);
+ float n=texture2D(clouds,p*.64).r+.38*texture2D(clouds,p*1.7).r;
+ float h=st.y;
+ float x=st.x-.5+.19*h*h+.12*h*(n-.55);
+ float width=.03+.28*h;
+ float opacity=(1.-smoothstep(.0,width,abs(x)))*(1.-smoothstep(.14,.96,h));
+ gl_FragColor=vec4(mix(vec3(.55,.52,.52),vec3(1.,.95,.87),n),opacity*smoothstep(.23,.95,n)*.85);
+ }`,
+	});
+	if (p.plume) {
+		const plume = new T.Mesh(
+			new T.PlaneGeometry(p.plume * 1.55, p.plume),
+			steam,
+		);
+		plume.position.y =
+			((elevation(data, 0, 0) - p.datum) * 48 * p.relief) / p.span +
+			p.plume / 2 -
+			0.08;
+		plume.renderOrder = 1;
+		scene.add(plume);
+	} else steam.dispose();
 	return {
 		scene,
 		tick(t: number) {
-			earth.uniforms.time.value = sky.uniforms.time.value = t;
+			steam.uniforms.time.value =
+				earth.uniforms.time.value =
+				sky.uniforms.time.value =
+					t;
 		},
 		dispose() {
 			for (const obj of scene.children)
