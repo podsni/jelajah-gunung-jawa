@@ -70,6 +70,9 @@ function fail() {
 canvas.addEventListener("webglcontextlost", fail);
 function start() {
 	const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+	canvas.addEventListener("webglcontextrestored", () => {
+		get("#error").hidden = true;
+	});
 	const camera = new T.PerspectiveCamera(42, 1, 0.1, 150);
 	const controls = new OrbitControls(camera, canvas);
 	controls.enablePan = false;
